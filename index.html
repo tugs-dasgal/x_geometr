@@ -1,0 +1,1911 @@
+<!DOCTYPE html>
+<html lang="mn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Хавтгайн Геометр — Интерактив Хичээл</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f8fafc;
+            color: #0f172a;
+        }
+        canvas {
+            touch-action: none;
+            user-select: none;
+            -webkit-user-select: none;
+            cursor: crosshair;
+        }
+        .math-font {
+            font-family: 'Times New Roman', Times, serif;
+            font-style: italic;
+        }
+        /* Custom scrollbar for sleek look */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+    <!-- Top Navigation Header -->
+    <header class="bg-slate-900 text-white shadow-lg sticky top-0 z-30">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex items-center justify-between h-16">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-xl bg-indigo-600 flex items-center justify-center shadow-inner">
+                        <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 10l-2 1m0 0l-2-1m2 1v2.5M20 7l-2 1m2-1l-2-1m2 1v2.5M14 4l-2-1-2 1M4 7l2-1M4 7l2 1M4 7v2.5M12 21l-2-1m2 1l2-1m-2 1v-2.5M6 18l-2-1v-2.5M18 18l2-1v-2.5" />
+                        </svg>
+                    </div>
+                    <div>
+                        <h1 class="text-lg sm:text-xl font-bold tracking-tight">Хавтгайн Геометр</h1>
+                        <p class="text-xs text-slate-400 hidden sm:block">Интерактив сургалтын платформ (Планиметр)</p>
+                    </div>
+                </div>
+                <div class="flex items-center gap-2 text-xs sm:text-sm bg-slate-800 px-3 py-1.5 rounded-lg border border-slate-700">
+                    <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                    <span class="text-slate-300">Шууд тооцоолол идэвхтэй</span>
+                </div>
+            </div>
+        </div>
+        <!-- Module Navigation Tabs -->
+        <nav class="bg-slate-800 border-t border-slate-700 overflow-x-auto">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex space-x-1 py-2" id="nav-tabs">
+                <!-- Tabs injected by JS -->
+            </div>
+        </nav>
+    </header>
+
+    <!-- Main Workspace -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+        <div id="app-content">
+            <!-- Dynamic Content Loaded Here -->
+        </div>
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-white border-t border-slate-200 py-4 mt-auto">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row justify-between items-center text-xs text-slate-500 gap-2">
+            <p>Хавтгайн геометрийн бүрэн хөтөлбөр • ЕБС болон ЭЕШ-д бэлтгэгчдэд зориулав</p>
+            <p>Зөвлөмж: Зураг дээрх өнгөт цэгүүдийг хулганаар эсвэл хуруугаар чирж хөдөлгөнө үү.</p>
+        </div>
+    </footer>
+
+<script>
+/**
+ * ХАВТГАЙН ГЕОМЕТР - ИНТЕРАКТИВ ХИЧЭЭЛ
+ * Бүх 6 сэдэв + 10 асуулттай тестийн бүрэн логик
+ */
+
+const MODULES = [
+    { id: 'angles', title: '1. Өнцөг ба Шулуун', short: '1. Өнцөг' },
+    { id: 'triangles', title: '2. Гурвалжин', short: '2. Гурвалжин' },
+    { id: 'similarity', title: '3. Төсөөтэй гурвалжин', short: '3. Төсөө' },
+    { id: 'polygons', title: '4. Дөрвөн ба Олон өнцөгт', short: '4. Олон өнцөгт' },
+    { id: 'circles', title: '5. Тойрог ба Дугуй', short: '5. Тойрог' },
+    { id: 'vectors', title: '6. Координат ба Вектор', short: '6. Координат' },
+    { id: 'quiz', title: '7. Мэдлэг шалгах тест', short: 'Тест (10)' }
+];
+
+let currentModule = 'angles';
+let canvas, ctx;
+let width = 600, height = 440;
+let draggingPoint = null;
+
+// --- STATE FOR EACH MODULE ---
+const state = {
+    angles: {
+        mode: 'parallel', // 'basic' or 'parallel'
+        angleDeg: 55,
+        transversalAngle: 62 // degrees
+    },
+    triangles: {
+        pts: [
+            { x: 300, y: 80, label: 'A', color: '#ef4444' },
+            { x: 140, y: 350, label: 'B', color: '#3b82f6' },
+            { x: 470, y: 350, label: 'C', color: '#10b981' }
+        ],
+        showAltitudes: false,
+        showMedians: false,
+        showBisectors: false,
+        showMidsegment: false,
+        showCircumcircle: false,
+        showIncircle: false
+    },
+    similarity: {
+        k: 1.5,
+        baseA: 120,
+        baseB: 100,
+        baseC: 110
+    },
+    polygons: {
+        shape: 'parallelogram', // parallelogram, rectangle, rhombus, square, trapezoid, ngon
+        a: 180,
+        b: 110,
+        h: 110,
+        angle: 65,
+        d1: 200,
+        d2: 140,
+        n: 6
+    },
+    circles: {
+        mode: 'inscribed', // 'inscribed', 'tangent', 'chords', 'sector'
+        angleA: 210, // deg
+        angleB: 330, // deg
+        angleC: 85,  // deg (inscribed vertex)
+        sectorAngle: 75,
+        chordAngles: [40, 210, 145, 315]
+    },
+    vectors: {
+        A: { x: -3, y: 2, label: 'A', color: '#ef4444' },
+        B: { x: 4, y: 5, label: 'B', color: '#3b82f6' },
+        showOriginVector: true
+    },
+    quiz: {
+        currentIdx: 0,
+        answers: Array(10).fill(null),
+        submitted: false
+    }
+};
+
+// --- QUIZ QUESTIONS (10 QUESTIONS COVERING ALL 6 MODULES) ---
+const QUIZ_DATA = [
+    {
+        topic: "1. Өнцөг ба Шулуун",
+        q: "Хоёр зэрэгцээ шулууныг гурав дахь шулуунаар огтлоход үүссэн дотоод өрөөсгөл хоёр өнцгийн нэг нь 68° бол нөгөө өнцөг нь хэдэн градус байх вэ?",
+        options: ["68°", "112°", "22°", "180°"],
+        correct: 1,
+        explanation: "Зэрэгцээ хоёр шулууныг огтлогчоор огтлоход үүсэх дотоод өрөөсгөл өнцгүүдийн нийлбэр 180° байдаг. Иймд 180° - 68° = 112°."
+    },
+    {
+        topic: "2. Гурвалжин",
+        q: "Тэгш өнцөгт гурвалжны катетууд нь 6 см ба 8 см бол түүнийг багтаасан тойргийн радиус (R) хэд вэ?",
+        options: ["10 см", "7 см", "5 см", "2 см"],
+        correct: 2,
+        explanation: "Пифагорын теоремоор гипотенуз c = √(6² + 8²) = √100 = 10 см. Тэгш өнцөгт гурвалжныг багтаасан тойргийн радиус гипотенузын хагастай тэнцүү: R = c / 2 = 10 / 2 = 5 см."
+    },
+    {
+        topic: "2. Гурвалжин",
+        q: "Гурвалжны гурван медиан нэг цэгт огтлолцохдоо оройгоос эхлэн ямар харьцаагаар хуваагддаг вэ?",
+        options: ["1 : 1", "2 : 1", "3 : 1", "2 : 3"],
+        correct: 1,
+        explanation: "Гурвалжны медиан бүр огтлолцлын цэгээрээ (хүндийн төв) оройгоос эхлэн 2 : 1 харьцаагаар хуваагдана."
+    },
+    {
+        topic: "3. Төсөөтэй гурвалжин",
+        q: "Хоёр төсөөтэй гурвалжны харгалзах талуудын харьцаа 3 : 5 бол тэдгээрийн талбайн харьцаа ямар байх вэ?",
+        options: ["3 : 5", "6 : 10", "9 : 25", "27 : 125"],
+        correct: 2,
+        explanation: "Төсөөтэй дүрсүүдийн талбайн харьцаа төсөөгийн коэффициентийн квадраттай (k²) тэнцүү байдаг: (3/5)² = 9 : 25."
+    },
+    {
+        topic: "4. Дөрвөн ба Олон өнцөгт",
+        q: "Зөв 8-өнцөгтийн дотоод өнцгүүдийн нийлбэр хэдэн градус вэ?",
+        options: ["720°", "900°", "1080°", "1440°"],
+        correct: 2,
+        explanation: "n-өнцөгтийн дотоод өнцгүүдийн нийлбэр 180°(n - 2) томьёогоор олдоно. n = 8 үед: 180° × (8 - 2) = 180° × 6 = 1080°."
+    },
+    {
+        topic: "4. Дөрвөн ба Олон өнцөгт",
+        q: "Ромбын диагоналууд нь 10 см ба 14 см бол түүний талбайг ол.",
+        options: ["140 см²", "70 см²", "48 см²", "24 см²"],
+        correct: 1,
+        explanation: "Ромбын диагоналууд харилцан перпендикуляр тул талбай нь S = (d₁ · d₂) / 2 = (10 · 14) / 2 = 70 см²."
+    },
+    {
+        topic: "5. Тойрог ба Дугуй",
+        q: "Тойргийн 110°-ийн нуманд тулсан дотоод өнцөг хэдэн градус байх вэ?",
+        options: ["110°", "220°", "55°", "70°"],
+        correct: 2,
+        explanation: "Тойрогт багтсан дотоод өнцөг нь өөрийн тулсан нумын градусын хэмжээний хагастай тэнцүү: 110° / 2 = 55°."
+    },
+    {
+        topic: "5. Тойрог ба Дугуй",
+        q: "Тойргийн дотор огтлолцох хоёр хөвчийн нэг нь 4 см ба 9 см хэсгүүдэд, нөгөө нь 3 см ба x см хэсгүүдэд хуваагдсан бол x-ийг ол.",
+        options: ["12 см", "10 см", "6 см", "8 см"],
+        correct: 0,
+        explanation: "Огтлолцогч хөвчүүдийн чанараар: a · b = c · d буюу 4 · 9 = 3 · x => 36 = 3x => x = 12 см."
+    },
+    {
+        topic: "6. Координат ба Вектор",
+        q: "A(-2; 3) ба B(4; 11) цэгүүдийн хоорондох зайг ол.",
+        options: ["8", "10", "14", "√52"],
+        correct: 1,
+        explanation: "Хоёр цэгийн хоорондох зай: d = √((4 - (-2))² + (11 - 3)²) = √(6² + 8²) = √(36 + 64) = √100 = 10."
+    },
+    {
+        topic: "6. Координат ба Вектор",
+        q: "y = 2x - 5 шулуунтай перпендикуляр байх шулууны өнцгийн коэффициент (k) хэд байх вэ?",
+        options: ["2", "-2", "0.5", "-0.5"],
+        correct: 3,
+        explanation: "Хоёр шулуун перпендикуляр байх нөхцөл нь k₁ · k₂ = -1 юм. Иймд 2 · k₂ = -1 => k₂ = -0.5."
+    }
+];
+
+// --- INITIALIZATION ---
+function init() {
+    renderNavTabs();
+    loadModule(currentModule);
+    window.addEventListener('resize', handleResize);
+}
+
+function renderNavTabs() {
+    const nav = document.getElementById('nav-tabs');
+    nav.innerHTML = MODULES.map(m => {
+        const isActive = m.id === currentModule;
+        return `
+            <button onclick="loadModule('${m.id}')"
+                class="px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium whitespace-nowrap transition-all ${
+                    isActive 
+                    ? 'bg-indigo-600 text-white shadow-md' 
+                    : 'text-slate-300 hover:text-white hover:bg-slate-700/70'
+                }">
+                <span class="hidden md:inline">${m.title}</span>
+                <span class="md:hidden">${m.short}</span>
+            </button>
+        `;
+    }).join('');
+}
+
+function loadModule(moduleId) {
+    currentModule = moduleId;
+    draggingPoint = null;
+    renderNavTabs();
+    const container = document.getElementById('app-content');
+
+    if (moduleId === 'quiz') {
+        renderQuizModule(container);
+        return;
+    }
+
+    // Standard Interactive Split Layout
+    container.innerHTML = `
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+            <!-- Left: Interactive Canvas Panel -->
+            <div class="lg:col-span-7 bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden flex flex-col">
+                <div class="px-5 py-3.5 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
+                    <div class="flex items-center gap-2">
+                        <span class="w-2.5 h-2.5 rounded-full bg-indigo-500"></span>
+                        <h2 class="font-bold text-slate-800 text-sm sm:text-base" id="canvas-title">Интерактив загвар</h2>
+                    </div>
+                    <span class="text-xs text-slate-500 bg-white px-2.5 py-1 rounded-md border border-slate-200" id="canvas-hint">
+                        Цэгүүдийг чирж өөрчилнө үү
+                    </span>
+                </div>
+                
+                <!-- Canvas Wrapper -->
+                <div class="relative w-full bg-white flex justify-center items-center" id="canvas-wrapper">
+                    <canvas id="geoCanvas" class="w-full block"></canvas>
+                </div>
+
+                <!-- Interactive Controls Bar -->
+                <div class="p-4 bg-slate-50 border-t border-slate-200 space-y-3" id="canvas-controls">
+                    <!-- Injected per module -->
+                </div>
+            </div>
+
+            <!-- Right: Theory, Formulas & Live Calculations -->
+            <div class="lg:col-span-5 space-y-5" id="theory-panel">
+                <!-- Injected per module -->
+            </div>
+        </div>
+    `;
+
+    setupCanvas();
+    buildModuleControlsAndTheory();
+    draw();
+}
+
+function setupCanvas() {
+    canvas = document.getElementById('geoCanvas');
+    if (!canvas) return;
+    ctx = canvas.getContext('2d');
+    handleResize();
+
+    // Pointer Events (Mouse + Touch unified)
+    canvas.addEventListener('pointerdown', onPointerDown);
+    canvas.addEventListener('pointermove', onPointerMove);
+    window.addEventListener('pointerup', onPointerUp);
+}
+
+function handleResize() {
+    const wrapper = document.getElementById('canvas-wrapper');
+    if (!wrapper || !canvas) return;
+    const rect = wrapper.getBoundingClientRect();
+    const dpr = window.devicePixelRatio || 1;
+    width = rect.width;
+    height = Math.min(460, Math.max(340, width * 0.68));
+    
+    canvas.width = width * dpr;
+    canvas.height = height * dpr;
+    canvas.style.height = height + 'px';
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    draw();
+}
+
+function getPointerPos(e) {
+    const rect = canvas.getBoundingClientRect();
+    return {
+        x: e.clientX - rect.left,
+        y: e.clientY - rect.top
+    };
+}
+
+// --- POINTER INTERACTION HANDLERS ---
+function onPointerDown(e) {
+    const pos = getPointerPos(e);
+    const hitRadius = 22;
+
+    if (currentModule === 'angles') {
+        // Dragging ray or transversal handle
+        const cx = width / 2, cy = height / 2;
+        if (state.angles.mode === 'basic') {
+            const rad = -state.angles.angleDeg * Math.PI / 180;
+            const hx = cx + 140 * Math.cos(rad);
+            const hy = cy + 60 + 140 * Math.sin(rad);
+            if (Math.hypot(pos.x - hx, pos.y - hy) < hitRadius + 10) {
+                draggingPoint = 'angleRay';
+            }
+        } else {
+            const rad = -state.angles.transversalAngle * Math.PI / 180;
+            const hx = cx + 130 * Math.cos(rad);
+            const hy = cy + 130 * Math.sin(rad);
+            if (Math.hypot(pos.x - hx, pos.y - hy) < hitRadius + 15) {
+                draggingPoint = 'transversal';
+            }
+        }
+    } else if (currentModule === 'triangles') {
+        for (let pt of state.triangles.pts) {
+            if (Math.hypot(pos.x - pt.x, pos.y - pt.y) < hitRadius) {
+                draggingPoint = pt;
+                break;
+            }
+        }
+    } else if (currentModule === 'circles') {
+        const cx = width / 2, cy = height / 2, R = Math.min(width, height) * 0.34;
+        if (state.circles.mode === 'inscribed') {
+            const keys = ['angleA', 'angleB', 'angleC'];
+            for (let k of keys) {
+                const rad = state.circles[k] * Math.PI / 180;
+                const px = cx + R * Math.cos(rad);
+                const py = cy + R * Math.sin(rad);
+                if (Math.hypot(pos.x - px, pos.y - py) < hitRadius) {
+                    draggingPoint = k;
+                    break;
+                }
+            }
+        } else if (state.circles.mode === 'chords') {
+            for (let i = 0; i < 4; i++) {
+                const rad = state.circles.chordAngles[i] * Math.PI / 180;
+                const px = cx + R * Math.cos(rad);
+                const py = cy + R * Math.sin(rad);
+                if (Math.hypot(pos.x - px, pos.y - py) < hitRadius) {
+                    draggingPoint = 'chord_' + i;
+                    break;
+                }
+            }
+        }
+    } else if (currentModule === 'vectors') {
+        const scale = Math.min(width, height) / 14;
+        const ox = width / 2, oy = height / 2;
+        for (let key of ['A', 'B']) {
+            const pt = state.vectors[key];
+            const px = ox + pt.x * scale;
+            const py = oy - pt.y * scale;
+            if (Math.hypot(pos.x - px, pos.y - py) < hitRadius) {
+                draggingPoint = pt;
+                break;
+            }
+        }
+    }
+}
+
+function onPointerMove(e) {
+    if (!draggingPoint) return;
+    const pos = getPointerPos(e);
+
+    if (currentModule === 'angles') {
+        const cx = width / 2, cy = height / 2;
+        if (draggingPoint === 'angleRay') {
+            let deg = -Math.atan2(pos.y - (cy + 60), pos.x - cx) * 180 / Math.PI;
+            if (deg < 0) deg += 360;
+            deg = Math.max(5, Math.min(180, Math.round(deg)));
+            state.angles.angleDeg = deg;
+            const slider = document.getElementById('slider-angle');
+            if (slider) slider.value = deg;
+        } else if (draggingPoint === 'transversal') {
+            let deg = -Math.atan2(pos.y - cy, pos.x - cx) * 180 / Math.PI;
+            if (deg < 0) deg += 360;
+            deg = Math.max(20, Math.min(160, Math.round(deg)));
+            state.angles.transversalAngle = deg;
+            const slider = document.getElementById('slider-trans');
+            if (slider) slider.value = deg;
+        }
+        updateLiveCalculations();
+        draw();
+    } else if (currentModule === 'triangles') {
+        draggingPoint.x = Math.max(30, Math.min(width - 30, pos.x));
+        draggingPoint.y = Math.max(30, Math.min(height - 30, pos.y));
+        updateLiveCalculations();
+        draw();
+    } else if (currentModule === 'circles') {
+        const cx = width / 2, cy = height / 2;
+        let deg = Math.atan2(pos.y - cy, pos.x - cx) * 180 / Math.PI;
+        if (deg < 0) deg += 360;
+        if (typeof draggingPoint === 'string' && draggingPoint.startsWith('chord_')) {
+            const idx = parseInt(draggingPoint.split('_')[1]);
+            state.circles.chordAngles[idx] = Math.round(deg);
+        } else {
+            state.circles[draggingPoint] = Math.round(deg);
+        }
+        updateLiveCalculations();
+        draw();
+    } else if (currentModule === 'vectors') {
+        const scale = Math.min(width, height) / 14;
+        const ox = width / 2, oy = height / 2;
+        let gx = Math.round(((pos.x - ox) / scale) * 2) / 2;
+        let gy = Math.round(((oy - pos.y) / scale) * 2) / 2;
+        gx = Math.max(-6, Math.min(6, gx));
+        gy = Math.max(-5, Math.min(5, gy));
+        draggingPoint.x = gx;
+        draggingPoint.y = gy;
+        updateLiveCalculations();
+        draw();
+    }
+}
+
+function onPointerUp() {
+    draggingPoint = null;
+}
+
+// ============================================================================
+// MODULE BUILDERS (CONTROLS + THEORY + LIVE MATH)
+// ============================================================================
+
+function buildModuleControlsAndTheory() {
+    const controls = document.getElementById('canvas-controls');
+    const theory = document.getElementById('theory-panel');
+    const title = document.getElementById('canvas-title');
+    const hint = document.getElementById('canvas-hint');
+
+    if (currentModule === 'angles') {
+        title.textContent = '1. Өнцөг ба Зэрэгцээ шулуунууд';
+        hint.textContent = 'Цацраг эсвэл огтлогч шулууны цэгийг чирнэ үү';
+        controls.innerHTML = `
+            <div class="flex flex-wrap gap-2 mb-2">
+                <button onclick="state.angles.mode='parallel'; buildModuleControlsAndTheory(); draw();"
+                    class="px-3 py-1.5 rounded-lg text-xs font-semibold ${state.angles.mode==='parallel' ? 'bg-indigo-600 text-white' : 'bg-white border border-slate-300 text-slate-700'}">
+                    Зэрэгцээ шулуунууд ба Огтлогч
+                </button>
+                <button onclick="state.angles.mode='basic'; buildModuleControlsAndTheory(); draw();"
+                    class="px-3 py-1.5 rounded-lg text-xs font-semibold ${state.angles.mode==='basic' ? 'bg-indigo-600 text-white' : 'bg-white border border-slate-300 text-slate-700'}">
+                    Өнцгийн төрөл ба Хамар өнцөг
+                </button>
+            </div>
+            ${state.angles.mode === 'parallel' ? `
+                <div>
+                    <div class="flex justify-between text-xs font-medium text-slate-700 mb-1">
+                        <span>Огтлогч шулууны налалтын өнцөг (α):</span>
+                        <span id="val-trans" class="font-bold text-indigo-600">${state.angles.transversalAngle}°</span>
+                    </div>
+                    <input type="range" id="slider-trans" min="20" max="160" value="${state.angles.transversalAngle}"
+                        oninput="state.angles.transversalAngle=Number(this.value); updateLiveCalculations(); draw();"
+                        class="w-full accent-indigo-600">
+                </div>
+            ` : `
+                <div>
+                    <div class="flex justify-between text-xs font-medium text-slate-700 mb-1">
+                        <span>Өнцгийн хэмжээ (α):</span>
+                        <span id="val-angle" class="font-bold text-indigo-600">${state.angles.angleDeg}°</span>
+                    </div>
+                    <input type="range" id="slider-angle" min="5" max="180" value="${state.angles.angleDeg}"
+                        oninput="state.angles.angleDeg=Number(this.value); updateLiveCalculations(); draw();"
+                        class="w-full accent-indigo-600">
+                </div>
+            `}
+        `;
+        theory.innerHTML = `
+            <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200">
+                <h3 class="font-bold text-slate-800 text-base mb-3 flex items-center gap-2">
+                    <span class="w-2 h-5 bg-indigo-600 rounded-full"></span> Шууд тооцоолол
+                </h3>
+                <div id="live-math" class="space-y-2 text-sm"></div>
+            </div>
+            <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200 space-y-3 text-sm text-slate-600">
+                <h3 class="font-bold text-slate-800 text-base">Онолын хураангуй</h3>
+                <ul class="space-y-2 list-disc pl-5">
+                    <li><strong>Хурц өнцөг:</strong> 0° &lt; α &lt; 90° | <strong>Тэгш:</strong> 90° | <strong>Мохоо:</strong> 90° &lt; α &lt; 180° | <strong>Дэлгэмэл:</strong> 180°</li>
+                    <li><strong>Хамар өнцөг:</strong> Нийлбэр нь <span class="font-semibold text-slate-800">α + β = 180°</span>.</li>
+                    <li><strong>Босоо өнцгүүд:</strong> Хоорондоо үргэлж тэнцүү байна.</li>
+                    <li><strong>Зэрэгцээ шулуунууд (a ∥ b):</strong> Дотоод ба гадаад солбисон өнцгүүд тэнцүү, харгалзах өнцгүүд тэнцүү, харин <strong>дотоод өрөөсгөл өнцгүүдийн нийлбэр 180°</strong> байна.</li>
+                </ul>
+            </div>
+        `;
+    } else if (currentModule === 'triangles') {
+        title.textContent = '2. Гурвалжин ба Гол хэрчмүүд';
+        hint.textContent = 'A, B, C оройн цэгүүдийг чирж хөдөлгөнө үү';
+        controls.innerHTML = `
+            <div class="grid grid-cols-2 sm:grid-cols-3 gap-2 text-xs">
+                <label class="flex items-center gap-2 bg-white p-2 rounded-lg border border-slate-200 cursor-pointer hover:bg-slate-50">
+                    <input type="checkbox" ${state.triangles.showAltitudes ? 'checked' : ''} onchange="state.triangles.showAltitudes=this.checked; draw();" class="accent-rose-600 rounded">
+                    <span class="font-medium text-rose-700">Өндөр (h)</span>
+                </label>
+                <label class="flex items-center gap-2 bg-white p-2 rounded-lg border border-slate-200 cursor-pointer hover:bg-slate-50">
+                    <input type="checkbox" ${state.triangles.showMedians ? 'checked' : ''} onchange="state.triangles.showMedians=this.checked; draw();" class="accent-emerald-600 rounded">
+                    <span class="font-medium text-emerald-700">Медиан (m)</span>
+                </label>
+                <label class="flex items-center gap-2 bg-white p-2 rounded-lg border border-slate-200 cursor-pointer hover:bg-slate-50">
+                    <input type="checkbox" ${state.triangles.showBisectors ? 'checked' : ''} onchange="state.triangles.showBisectors=this.checked; draw();" class="accent-amber-600 rounded">
+                    <span class="font-medium text-amber-700">Биссектрис (l)</span>
+                </label>
+                <label class="flex items-center gap-2 bg-white p-2 rounded-lg border border-slate-200 cursor-pointer hover:bg-slate-50">
+                    <input type="checkbox" ${state.triangles.showMidsegment ? 'checked' : ''} onchange="state.triangles.showMidsegment=this.checked; draw();" class="accent-purple-600 rounded">
+                    <span class="font-medium text-purple-700">Дундаж шугам</span>
+                </label>
+                <label class="flex items-center gap-2 bg-white p-2 rounded-lg border border-slate-200 cursor-pointer hover:bg-slate-50">
+                    <input type="checkbox" ${state.triangles.showCircumcircle ? 'checked' : ''} onchange="state.triangles.showCircumcircle=this.checked; draw();" class="accent-sky-600 rounded">
+                    <span class="font-medium text-sky-700">Багтаасан тойрог (R)</span>
+                </label>
+                <label class="flex items-center gap-2 bg-white p-2 rounded-lg border border-slate-200 cursor-pointer hover:bg-slate-50">
+                    <input type="checkbox" ${state.triangles.showIncircle ? 'checked' : ''} onchange="state.triangles.showIncircle=this.checked; draw();" class="accent-indigo-600 rounded">
+                    <span class="font-medium text-indigo-700">Багтсан тойрог (r)</span>
+                </label>
+            </div>
+        `;
+        theory.innerHTML = `
+            <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200">
+                <h3 class="font-bold text-slate-800 text-base mb-3 flex items-center gap-2">
+                    <span class="w-2 h-5 bg-indigo-600 rounded-full"></span> Гурвалжны үзүүлэлтүүд (Шууд)
+                </h3>
+                <div id="live-math" class="space-y-2 text-sm"></div>
+            </div>
+            <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200 space-y-2.5 text-xs sm:text-sm text-slate-600">
+                <h3 class="font-bold text-slate-800 text-base">Үндсэн томьёо ба Теоремууд</h3>
+                <p><strong>Дотоод өнцгийн нийлбэр:</strong> ∠A + ∠B + ∠C = 180°</p>
+                <p><strong>Синусын теорем:</strong> <span class="math-font">a / sin A = b / sin B = c / sin C = 2R</span></p>
+                <p><strong>Косинусын теорем:</strong> <span class="math-font">c² = a² + b² - 2ab·cos C</span></p>
+                <p><strong>Талбай (S):</strong> <span class="math-font">S = ½·a·hₐ = ½·a·b·sin C = √[p(p-a)(p-b)(p-c)] = p·r = abc/(4R)</span></p>
+                <p><strong>Тэгш өнцөгт гурвалжин:</strong> <span class="math-font">a² + b² = c²</span>, <span class="math-font">r = (a+b-c)/2</span>, <span class="math-font">R = c/2</span></p>
+            </div>
+        `;
+    } else if (currentModule === 'similarity') {
+        title.textContent = '3. Гурвалжны төсөөтэй байдал';
+        hint.textContent = 'Гулсуураар төсөөгийн коэффициент k-г өөрчилнө үү';
+        controls.innerHTML = `
+            <div>
+                <div class="flex justify-between text-xs font-medium text-slate-700 mb-1">
+                    <span>Төсөөгийн коэффициент (k):</span>
+                    <span id="val-k" class="font-bold text-indigo-600">k = ${state.similarity.k.toFixed(2)}</span>
+                </div>
+                <input type="range" min="0.5" max="2.2" step="0.1" value="${state.similarity.k}"
+                    oninput="state.similarity.k=Number(this.value); updateLiveCalculations(); draw();"
+                    class="w-full accent-indigo-600">
+            </div>
+        `;
+        theory.innerHTML = `
+            <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200">
+                <h3 class="font-bold text-slate-800 text-base mb-3 flex items-center gap-2">
+                    <span class="w-2 h-5 bg-indigo-600 rounded-full"></span> Периметр ба Талбайн харьцаа
+                </h3>
+                <div id="live-math" class="space-y-2 text-sm"></div>
+            </div>
+            <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200 space-y-2.5 text-sm text-slate-600">
+                <h3 class="font-bold text-slate-800 text-base">Төсөөтэй гурвалжны 3 шинж</h3>
+                <ul class="list-disc pl-5 space-y-1.5">
+                    <li><strong>ӨӨ шинж:</strong> Нэг гурвалжны хоёр өнцөг нөгөө гурвалжны хоёр өнцөгтэй харгалзан тэнцүү.</li>
+                    <li><strong>ТӨТ шинж:</strong> Хоёр тал нь пропорциональ бөгөөд тэдгээрийн хоорондох өнцөг нь тэнцүү.</li>
+                    <li><strong>ТТТ шинж:</strong> Гурван тал нь харгалзан пропорциональ.</li>
+                </ul>
+                <div class="p-3 bg-indigo-50 rounded-xl text-indigo-900 font-medium text-xs sm:text-sm">
+                    Чухал дүрэм: P₂ / P₁ = k, харин талбайн харьцаа <strong>S₂ / S₁ = k²</strong> байна!
+                </div>
+            </div>
+        `;
+    } else if (currentModule === 'polygons') {
+        title.textContent = '4. Дөрвөн өнцөгт ба Олон өнцөгтүүд';
+        hint.textContent = 'Дүрсээ сонгоод хэмжээсүүдийг өөрчилнө үү';
+        const shapes = [
+            { id: 'parallelogram', name: 'Параллелограмм' },
+            { id: 'rectangle', name: 'Тэгш өнцөгт' },
+            { id: 'rhombus', name: 'Ромбо' },
+            { id: 'square', name: 'Квадрат' },
+            { id: 'trapezoid', name: 'Трапец' },
+            { id: 'ngon', name: 'Зөв n-өнцөгт' }
+        ];
+        controls.innerHTML = `
+            <div class="flex flex-wrap gap-1.5 mb-3">
+                ${shapes.map(s => `
+                    <button onclick="state.polygons.shape='${s.id}'; buildModuleControlsAndTheory(); draw();"
+                        class="px-2.5 py-1.5 rounded-lg text-xs font-semibold transition ${state.polygons.shape===s.id ? 'bg-indigo-600 text-white' : 'bg-white border border-slate-300 text-slate-700 hover:bg-slate-100'}">
+                        ${s.name}
+                    </button>
+                `).join('')}
+            </div>
+            <div id="poly-sliders" class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs"></div>
+        `;
+        renderPolygonSliders();
+        theory.innerHTML = `
+            <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200">
+                <h3 class="font-bold text-slate-800 text-base mb-3 flex items-center gap-2">
+                    <span class="w-2 h-5 bg-indigo-600 rounded-full"></span> Дүрсийн тооцоолол
+                </h3>
+                <div id="live-math" class="space-y-2 text-sm"></div>
+            </div>
+            <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200 space-y-2 text-xs sm:text-sm text-slate-600">
+                <h3 class="font-bold text-slate-800 text-base">Олон өнцөгтийн ерөнхий чанар</h3>
+                <p>• <strong>Дотоод өнцгүүдийн нийлбэр:</strong> 180° · (n - 2)</p>
+                <p>• <strong>Гадаад өнцгүүдийн нийлбэр:</strong> 360° (ямар ч гүдгэр олон өнцөгтөд)</p>
+                <p>• <strong>Диагоналын тоо:</strong> n(n - 3) / 2</p>
+            </div>
+        `;
+    } else if (currentModule === 'circles') {
+        title.textContent = '5. Тойрог ба Дугуй';
+        hint.textContent = 'Тойрог дээрх цэгүүдийг чирж өнцөг, хөвчийг судална уу';
+        const modes = [
+            { id: 'inscribed', name: 'Төв ба Дотоод өнцөг' },
+            { id: 'chords', name: 'Огтлолцогч хөвч' },
+            { id: 'tangent', name: 'Шүргэгч ба Радиус' },
+            { id: 'sector', name: 'Нум ба Сектор' }
+        ];
+        controls.innerHTML = `
+            <div class="flex flex-wrap gap-1.5">
+                ${modes.map(m => `
+                    <button onclick="state.circles.mode='${m.id}'; buildModuleControlsAndTheory(); draw();"
+                        class="px-3 py-1.5 rounded-lg text-xs font-semibold ${state.circles.mode===m.id ? 'bg-indigo-600 text-white' : 'bg-white border border-slate-300 text-slate-700'}">
+                        ${m.name}
+                    </button>
+                `).join('')}
+            </div>
+            ${state.circles.mode === 'sector' ? `
+                <div class="mt-2">
+                    <div class="flex justify-between text-xs font-medium text-slate-700 mb-1">
+                        <span>Төв өнцөг (α):</span>
+                        <span id="val-sec" class="font-bold text-indigo-600">${state.circles.sectorAngle}°</span>
+                    </div>
+                    <input type="range" min="15" max="330" value="${state.circles.sectorAngle}"
+                        oninput="state.circles.sectorAngle=Number(this.value); updateLiveCalculations(); draw();"
+                        class="w-full accent-indigo-600">
+                </div>
+            ` : ''}
+        `;
+        theory.innerHTML = `
+            <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200">
+                <h3 class="font-bold text-slate-800 text-base mb-3 flex items-center gap-2">
+                    <span class="w-2 h-5 bg-indigo-600 rounded-full"></span> Тойргийн шууд тооцоолол
+                </h3>
+                <div id="live-math" class="space-y-2 text-sm"></div>
+            </div>
+            <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200 space-y-2 text-xs sm:text-sm text-slate-600">
+                <h3 class="font-bold text-slate-800 text-base">Тойргийн үндсэн томьёо, чанарууд</h3>
+                <p>• <strong>Тойргийн урт:</strong> C = 2πR | <strong>Дугуйн талбай:</strong> S = πR²</p>
+                <p>• <strong>Дотоод өнцөг:</strong> Тулсан нумынхаа хагастай тэнцүү (Диаметрт тулсан өнцөг 90°).</p>
+                <p>• <strong>Огтлолцогч хөвчүүд:</strong> a · b = c · d</p>
+                <p>• <strong>Шүргэгч:</strong> Шүргэлтийн цэгт татсан радиустай 90° өнцөг үүсгэнэ.</p>
+            </div>
+        `;
+    } else if (currentModule === 'vectors') {
+        title.textContent = '6. Координатын хавтгай ба Вектор';
+        hint.textContent = 'A ба B цэгүүдийг координатын хавтгай дээр чирнэ үү';
+        controls.innerHTML = `
+            <div class="flex items-center justify-between text-xs">
+                <label class="flex items-center gap-2 cursor-pointer">
+                    <input type="checkbox" ${state.vectors.showOriginVector ? 'checked' : ''}
+                        onchange="state.vectors.showOriginVector=this.checked; updateLiveCalculations(); draw();"
+                        class="accent-indigo-600 rounded">
+                    <span class="font-medium text-slate-700">О координатын эхээс татсан OA, OB векторууд ба скаляр үржвэр харуулах</span>
+                </label>
+            </div>
+        `;
+        theory.innerHTML = `
+            <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200">
+                <h3 class="font-bold text-slate-800 text-base mb-3 flex items-center gap-2">
+                    <span class="w-2 h-5 bg-indigo-600 rounded-full"></span> Аналитик геометрийн тооцоолол
+                </h3>
+                <div id="live-math" class="space-y-2 text-sm"></div>
+            </div>
+            <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200 space-y-2 text-xs sm:text-sm text-slate-600">
+                <h3 class="font-bold text-slate-800 text-base">Аналитик геометрийн томьёонууд</h3>
+                <p>• <strong>Хоёр цэгийн зай:</strong> d = √[(x₂ - x₁)² + (y₂ - y₁)²]</p>
+                <p>• <strong>Дундаж цэг:</strong> M((x₁ + x₂)/2 ; (y₁ + y₂)/2)</p>
+                <p>• <strong>Шулууны тэгшитгэл:</strong> y = kx + b (k = (y₂ - y₁)/(x₂ - x₁))</p>
+                <p>• <strong>Скаляр үржвэр:</strong> a⃗ · b⃗ = x₁x₂ + y₁y₂ = |a⃗|·|b⃗|·cos φ</p>
+            </div>
+        `;
+    }
+
+    updateLiveCalculations();
+}
+
+function renderPolygonSliders() {
+    const container = document.getElementById('poly-sliders');
+    if (!container) return;
+    const s = state.polygons;
+    let html = '';
+
+    if (s.shape === 'parallelogram') {
+        html = `
+            <div>
+                <label class="flex justify-between font-medium"><span>Суурь (a):</span><span>${s.a}</span></label>
+                <input type="range" min="80" max="240" value="${s.a}" oninput="state.polygons.a=Number(this.value); updateLiveCalculations(); draw();" class="w-full accent-indigo-600">
+            </div>
+            <div>
+                <label class="flex justify-between font-medium"><span>Хажуу тал (b):</span><span>${s.b}</span></label>
+                <input type="range" min="60" max="160" value="${s.b}" oninput="state.polygons.b=Number(this.value); updateLiveCalculations(); draw();" class="w-full accent-indigo-600">
+            </div>
+            <div class="sm:col-span-2">
+                <label class="flex justify-between font-medium"><span>Хурц өнцөг (α):</span><span>${s.angle}°</span></label>
+                <input type="range" min="30" max="90" value="${s.angle}" oninput="state.polygons.angle=Number(this.value); updateLiveCalculations(); draw();" class="w-full accent-indigo-600">
+            </div>
+        `;
+    } else if (s.shape === 'rectangle') {
+        html = `
+            <div>
+                <label class="flex justify-between font-medium"><span>Урт (a):</span><span>${s.a}</span></label>
+                <input type="range" min="80" max="260" value="${s.a}" oninput="state.polygons.a=Number(this.value); updateLiveCalculations(); draw();" class="w-full accent-indigo-600">
+            </div>
+            <div>
+                <label class="flex justify-between font-medium"><span>Өргөн (b):</span><span>${s.b}</span></label>
+                <input type="range" min="60" max="180" value="${s.b}" oninput="state.polygons.b=Number(this.value); updateLiveCalculations(); draw();" class="w-full accent-indigo-600">
+            </div>
+        `;
+    } else if (s.shape === 'rhombus') {
+        html = `
+            <div>
+                <label class="flex justify-between font-medium"><span>Диагональ d₁:</span><span>${s.d1}</span></label>
+                <input type="range" min="80" max="260" value="${s.d1}" oninput="state.polygons.d1=Number(this.value); updateLiveCalculations(); draw();" class="w-full accent-indigo-600">
+            </div>
+            <div>
+                <label class="flex justify-between font-medium"><span>Диагональ d₂:</span><span>${s.d2}</span></label>
+                <input type="range" min="60" max="200" value="${s.d2}" oninput="state.polygons.d2=Number(this.value); updateLiveCalculations(); draw();" class="w-full accent-indigo-600">
+            </div>
+        `;
+    } else if (s.shape === 'square') {
+        html = `
+            <div class="sm:col-span-2">
+                <label class="flex justify-between font-medium"><span>Квадратын тал (a):</span><span>${s.a}</span></label>
+                <input type="range" min="70" max="210" value="${s.a}" oninput="state.polygons.a=Number(this.value); updateLiveCalculations(); draw();" class="w-full accent-indigo-600">
+            </div>
+        `;
+    } else if (s.shape === 'trapezoid') {
+        html = `
+            <div>
+                <label class="flex justify-between font-medium"><span>Доод суурь (a):</span><span>${s.a}</span></label>
+                <input type="range" min="120" max="260" value="${s.a}" oninput="state.polygons.a=Number(this.value); updateLiveCalculations(); draw();" class="w-full accent-indigo-600">
+            </div>
+            <div>
+                <label class="flex justify-between font-medium"><span>Дээд суурь (b):</span><span>${s.b}</span></label>
+                <input type="range" min="50" max="160" value="${s.b}" oninput="state.polygons.b=Number(this.value); updateLiveCalculations(); draw();" class="w-full accent-indigo-600">
+            </div>
+            <div class="sm:col-span-2">
+                <label class="flex justify-between font-medium"><span>Өндөр (h):</span><span>${s.h}</span></label>
+                <input type="range" min="60" max="160" value="${s.h}" oninput="state.polygons.h=Number(this.value); updateLiveCalculations(); draw();" class="w-full accent-indigo-600">
+            </div>
+        `;
+    } else if (s.shape === 'ngon') {
+        html = `
+            <div class="sm:col-span-2">
+                <label class="flex justify-between font-medium"><span>Талын тоо (n):</span><span>${s.n}-өнцөгт</span></label>
+                <input type="range" min="3" max="12" step="1" value="${s.n}" oninput="state.polygons.n=Number(this.value); renderPolygonSliders(); updateLiveCalculations(); draw();" class="w-full accent-indigo-600">
+            </div>
+        `;
+    }
+    container.innerHTML = html;
+}
+
+// ============================================================================
+// LIVE MATH CALCULATIONS DISPLAY
+// ============================================================================
+function updateLiveCalculations() {
+    const box = document.getElementById('live-math');
+    if (!box) return;
+
+    if (currentModule === 'angles') {
+        if (state.angles.mode === 'basic') {
+            const a = state.angles.angleDeg;
+            const b = 180 - a;
+            let type = 'Хурц өнцөг';
+            if (a === 90) type = 'Тэгш өнцөг';
+            else if (a > 90 && a < 180) type = 'Мохоо өнцөг';
+            else if (a === 180) type = 'Дэлгэмэл өнцөг';
+            const el = document.getElementById('val-angle');
+            if (el) el.textContent = a + '°';
+
+            box.innerHTML = `
+                <div class="p-3 bg-indigo-50 rounded-xl flex justify-between items-center">
+                    <span class="text-slate-700 font-medium">Өнцгийн төрөл:</span>
+                    <span class="font-bold text-indigo-700">${type}</span>
+                </div>
+                <div class="grid grid-cols-2 gap-2">
+                    <div class="p-2.5 bg-slate-50 rounded-lg border border-slate-200">
+                        <div class="text-xs text-slate-500">Үндсэн өнцөг (α)</div>
+                        <div class="font-bold text-rose-600 text-base">${a}°</div>
+                    </div>
+                    <div class="p-2.5 bg-slate-50 rounded-lg border border-slate-200">
+                        <div class="text-xs text-slate-500">Хамар өнцөг (180° - α)</div>
+                        <div class="font-bold text-blue-600 text-base">${b}°</div>
+                    </div>
+                </div>
+            `;
+        } else {
+            const a = state.angles.transversalAngle;
+            const b = 180 - a;
+            const el = document.getElementById('val-trans');
+            if (el) el.textContent = a + '°';
+            box.innerHTML = `
+                <div class="grid grid-cols-2 gap-2">
+                    <div class="p-2.5 bg-rose-50 rounded-lg border border-rose-200">
+                        <div class="text-xs text-rose-700">Хурц өнцгүүд (∠1, ∠3, ∠5, ∠7)</div>
+                        <div class="font-bold text-rose-700 text-base">${Math.min(a, b)}°</div>
+                    </div>
+                    <div class="p-2.5 bg-blue-50 rounded-lg border border-blue-200">
+                        <div class="text-xs text-blue-700">Мохоо өнцгүүд (∠2, ∠4, ∠6, ∠8)</div>
+                        <div class="font-bold text-blue-700 text-base">${Math.max(a, b)}°</div>
+                    </div>
+                </div>
+                <div class="p-2.5 bg-slate-50 rounded-lg border border-slate-200 text-xs text-slate-600">
+                    Дотоод өрөөсгөл өнцгүүдийн нийлбэр: <strong>${a}° + ${b}° = 180°</strong>
+                </div>
+            `;
+        }
+    } else if (currentModule === 'triangles') {
+        const [A, B, C] = state.triangles.pts;
+        const scale = 0.05; // pixels to cm
+        const a = Math.hypot(B.x - C.x, B.y - C.y) * scale;
+        const b = Math.hypot(A.x - C.x, A.y - C.y) * scale;
+        const c = Math.hypot(A.x - B.x, A.y - B.y) * scale;
+
+        const angA = Math.acos(Math.max(-1, Math.min(1, (b*b + c*c - a*a) / (2*b*c)))) * 180 / Math.PI;
+        const angB = Math.acos(Math.max(-1, Math.min(1, (a*a + c*c - b*b) / (2*a*c)))) * 180 / Math.PI;
+        const angC = 180 - angA - angB;
+
+        const p = (a + b + c) / 2;
+        const S = Math.sqrt(Math.max(0, p * (p - a) * (p - b) * (p - c)));
+        const r = S / p;
+        const R = (a * b * c) / (4 * S);
+
+        box.innerHTML = `
+            <div class="grid grid-cols-3 gap-2 text-center">
+                <div class="p-2 bg-slate-50 rounded-lg border border-slate-200">
+                    <div class="text-xs text-slate-500">a (BC)</div>
+                    <div class="font-bold text-slate-800">${a.toFixed(1)} см</div>
+                    <div class="text-xs text-rose-600">∠A = ${angA.toFixed(0)}°</div>
+                </div>
+                <div class="p-2 bg-slate-50 rounded-lg border border-slate-200">
+                    <div class="text-xs text-slate-500">b (AC)</div>
+                    <div class="font-bold text-slate-800">${b.toFixed(1)} см</div>
+                    <div class="text-xs text-blue-600">∠B = ${angB.toFixed(0)}°</div>
+                </div>
+                <div class="p-2 bg-slate-50 rounded-lg border border-slate-200">
+                    <div class="text-xs text-slate-500">c (AB)</div>
+                    <div class="font-bold text-slate-800">${c.toFixed(1)} см</div>
+                    <div class="text-xs text-emerald-600">∠C = ${angC.toFixed(0)}°</div>
+                </div>
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+                <div class="p-2.5 bg-indigo-50 rounded-lg">
+                    <div class="text-xs text-indigo-700">Талбай (Героны томьёо)</div>
+                    <div class="font-bold text-indigo-900 text-base">S = ${S.toFixed(1)} см²</div>
+                </div>
+                <div class="p-2.5 bg-slate-50 rounded-lg border border-slate-200">
+                    <div class="text-xs text-slate-500">Периметр (P)</div>
+                    <div class="font-bold text-slate-800 text-base">P = ${(2*p).toFixed(1)} см</div>
+                </div>
+            </div>
+            <div class="grid grid-cols-2 gap-2 text-xs">
+                <div class="p-2 bg-slate-50 rounded-lg border border-slate-200">
+                    Багтсан тойрог: <strong>r = ${r.toFixed(2)} см</strong>
+                </div>
+                <div class="p-2 bg-slate-50 rounded-lg border border-slate-200">
+                    Багтаасан тойрог: <strong>R = ${R.toFixed(2)} см</strong>
+                </div>
+            </div>
+        `;
+    } else if (currentModule === 'similarity') {
+        const k = state.similarity.k;
+        const el = document.getElementById('val-k');
+        if (el) el.textContent = 'k = ' + k.toFixed(2);
+        const P1 = 18;
+        const S1 = 15;
+        const P2 = P1 * k;
+        const S2 = S1 * k * k;
+
+        box.innerHTML = `
+            <div class="grid grid-cols-2 gap-2">
+                <div class="p-2.5 bg-slate-50 rounded-lg border border-slate-200">
+                    <div class="text-xs text-slate-500">Анхны гурвалжин (△ABC)</div>
+                    <div class="font-semibold text-slate-800">P₁ = ${P1} см | S₁ = ${S1} см²</div>
+                </div>
+                <div class="p-2.5 bg-indigo-50 rounded-lg border border-indigo-200">
+                    <div class="text-xs text-indigo-700">Төсөөтэй гурвалжин (△A₁B₁C₁)</div>
+                    <div class="font-semibold text-indigo-900">P₂ = ${P2.toFixed(1)} см | S₂ = ${S2.toFixed(1)} см²</div>
+                </div>
+            </div>
+            <div class="p-3 bg-emerald-50 rounded-xl border border-emerald-200 text-emerald-900 text-xs sm:text-sm space-y-1">
+                <div>• Периметрийн харьцаа: <strong>P₂ / P₁ = k = ${k.toFixed(2)}</strong></div>
+                <div>• Талбайн харьцаа: <strong>S₂ / S₁ = k² = ${(k*k).toFixed(2)}</strong></div>
+            </div>
+        `;
+    } else if (currentModule === 'polygons') {
+        const s = state.polygons;
+        const sc = 0.1; // scale to cm
+        let formula = '', P = 0, S = 0, extra = '';
+
+        if (s.shape === 'parallelogram') {
+            const a = s.a * sc, b = s.b * sc, rad = s.angle * Math.PI / 180;
+            const h = b * Math.sin(rad);
+            P = 2 * (a + b);
+            S = a * h;
+            formula = 'S = a · h = a · b · sin α';
+            extra = `Өндөр h = ${h.toFixed(1)} см`;
+        } else if (s.shape === 'rectangle') {
+            const a = s.a * sc, b = s.b * sc;
+            P = 2 * (a + b);
+            S = a * b;
+            formula = 'S = a · b,  P = 2(a + b)';
+            extra = `Диагональ d = √(a² + b²) = ${Math.hypot(a, b).toFixed(1)} см`;
+        } else if (s.shape === 'rhombus') {
+            const d1 = s.d1 * sc, d2 = s.d2 * sc;
+            const a = Math.hypot(d1 / 2, d2 / 2);
+            P = 4 * a;
+            S = 0.5 * d1 * d2;
+            formula = 'S = ½ · d₁ · d₂';
+            extra = `Талын урт a = ${a.toFixed(1)} см`;
+        } else if (s.shape === 'square') {
+            const a = s.a * sc;
+            P = 4 * a;
+            S = a * a;
+            formula = 'S = a² = d² / 2';
+            extra = `Диагональ d = a√2 = ${(a * Math.SQRT2).toFixed(1)} см`;
+        } else if (s.shape === 'trapezoid') {
+            const a = s.a * sc, b = s.b * sc, h = s.h * sc;
+            const m = (a + b) / 2;
+            const leg = Math.hypot((a - b) / 2, h);
+            P = a + b + 2 * leg;
+            S = m * h;
+            formula = 'S = [(a + b) / 2] · h = m · h';
+            extra = `Дундаж шугам m = ${m.toFixed(1)} см`;
+        } else if (s.shape === 'ngon') {
+            const n = s.n;
+            const sumAngles = 180 * (n - 2);
+            const oneAngle = sumAngles / n;
+            const diags = (n * (n - 3)) / 2;
+            box.innerHTML = `
+                <div class="p-3 bg-indigo-50 rounded-xl font-semibold text-indigo-900">
+                    Зөв ${n}-өнцөгтийн үзүүлэлтүүд:
+                </div>
+                <div class="grid grid-cols-2 gap-2">
+                    <div class="p-2.5 bg-slate-50 rounded-lg border border-slate-200">
+                        <div class="text-xs text-slate-500">Дотоод өнцгийн нийлбэр</div>
+                        <div class="font-bold text-slate-800">${sumAngles}°</div>
+                    </div>
+                    <div class="p-2.5 bg-slate-50 rounded-lg border border-slate-200">
+                        <div class="text-xs text-slate-500">Нэг дотоод өнцөг</div>
+                        <div class="font-bold text-indigo-600">${oneAngle.toFixed(1)}°</div>
+                    </div>
+                </div>
+                <div class="p-2.5 bg-slate-50 rounded-lg border border-slate-200">
+                    Нийт диагоналын тоо: <strong>n(n - 3) / 2 = ${diags}</strong>
+                </div>
+            `;
+            return;
+        }
+
+        box.innerHTML = `
+            <div class="p-2.5 bg-indigo-50 rounded-lg text-indigo-900 font-medium text-xs sm:text-sm">
+                Томьёо: <span class="math-font font-bold">${formula}</span>
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+                <div class="p-2.5 bg-slate-50 rounded-lg border border-slate-200">
+                    <div class="text-xs text-slate-500">Талбай (S)</div>
+                    <div class="font-bold text-emerald-700 text-base">${S.toFixed(1)} см²</div>
+                </div>
+                <div class="p-2.5 bg-slate-50 rounded-lg border border-slate-200">
+                    <div class="text-xs text-slate-500">Периметр (P)</div>
+                    <div class="font-bold text-slate-800 text-base">${P.toFixed(1)} см</div>
+                </div>
+            </div>
+            <div class="p-2 bg-slate-50 rounded-lg border border-slate-200 text-xs text-slate-600">
+                ${extra}
+            </div>
+        `;
+    } else if (currentModule === 'circles') {
+        const R = 10; // cm
+        if (state.circles.mode === 'inscribed') {
+            let arc = (state.circles.angleB - state.circles.angleA + 360) % 360;
+            if (arc === 0) arc = 360;
+            const inscribed = arc / 2;
+            box.innerHTML = `
+                <div class="grid grid-cols-2 gap-2">
+                    <div class="p-2.5 bg-rose-50 rounded-lg border border-rose-200">
+                        <div class="text-xs text-rose-700">Төв өнцөг (∠AOB = ◡AB)</div>
+                        <div class="font-bold text-rose-700 text-base">${arc.toFixed(0)}°</div>
+                    </div>
+                    <div class="p-2.5 bg-indigo-50 rounded-lg border border-indigo-200">
+                        <div class="text-xs text-indigo-700">Дотоод өнцөг (∠ACB)</div>
+                        <div class="font-bold text-indigo-700 text-base">${inscribed.toFixed(1)}°</div>
+                    </div>
+                </div>
+                <p class="text-xs text-slate-600 bg-slate-50 p-2.5 rounded-lg border border-slate-200">
+                    Шинж чанар: <strong>∠ACB = ½ · ∠AOB</strong>. Хэрэв ◡AB = 180° (диаметр) бол ∠ACB = 90° байна.
+                </p>
+            `;
+        } else if (state.circles.mode === 'chords') {
+            // Calculate intersection of two chords
+            const cx = 0, cy = 0, r = 10;
+            const pts = state.circles.chordAngles.map(deg => ({
+                x: r * Math.cos(deg * Math.PI / 180),
+                y: r * Math.sin(deg * Math.PI / 180)
+            }));
+            const inter = lineIntersection(pts[0], pts[1], pts[2], pts[3]);
+            if (inter && Math.hypot(inter.x, inter.y) < r) {
+                const a = Math.hypot(pts[0].x - inter.x, pts[0].y - inter.y);
+                const b = Math.hypot(pts[1].x - inter.x, pts[1].y - inter.y);
+                const c = Math.hypot(pts[2].x - inter.x, pts[2].y - inter.y);
+                const d = Math.hypot(pts[3].x - inter.x, pts[3].y - inter.y);
+                box.innerHTML = `
+                    <div class="grid grid-cols-2 gap-2 text-xs">
+                        <div class="p-2.5 bg-rose-50 rounded-lg border border-rose-200">
+                            1-р хөвч: <strong>a = ${a.toFixed(1)}</strong>, <strong>b = ${b.toFixed(1)}</strong><br>
+                            Үржвэр: <strong>a · b = ${(a*b).toFixed(1)}</strong>
+                        </div>
+                        <div class="p-2.5 bg-blue-50 rounded-lg border border-blue-200">
+                            2-р хөвч: <strong>c = ${c.toFixed(1)}</strong>, <strong>d = ${d.toFixed(1)}</strong><br>
+                            Үржвэр: <strong>c · d = ${(c*d).toFixed(1)}</strong>
+                        </div>
+                    </div>
+                    <div class="p-2 bg-emerald-50 text-emerald-900 rounded-lg text-xs font-semibold text-center">
+                        Огтлолцогч хөвчүүдийн чанар: a · b = c · d
+                    </div>
+                `;
+            } else {
+                box.innerHTML = `<div class="p-3 bg-amber-50 text-amber-800 rounded-lg text-xs">Хөвчүүд тойрог дотор огтлолцохоор цэгүүдийг чирнэ үү.</div>`;
+            }
+        } else if (state.circles.mode === 'tangent') {
+            box.innerHTML = `
+                <div class="p-3 bg-indigo-50 rounded-xl text-indigo-900 text-xs sm:text-sm space-y-1">
+                    <div>• Шүргэгч шулуун нь шүргэлтийн цэгт татсан радиустай үргэлж <strong>90° (перпендикуляр)</strong> өнцөг үүсгэнэ.</div>
+                    <div>• Гаднах нэг P цэгээс тойрогт татсан хоёр шүргэгчийн урт тэнцүү: <strong>PA = PB</strong>.</div>
+                </div>
+            `;
+        } else if (state.circles.mode === 'sector') {
+            const alpha = state.circles.sectorAngle;
+            const el = document.getElementById('val-sec');
+            if (el) el.textContent = alpha + '°';
+            const arcLen = (Math.PI * R * alpha) / 180;
+            const secArea = (Math.PI * R * R * alpha) / 360;
+            box.innerHTML = `
+                <div class="text-xs text-slate-500 mb-1">Радиус R = ${R} см гэж үзвэл:</div>
+                <div class="grid grid-cols-2 gap-2">
+                    <div class="p-2.5 bg-indigo-50 rounded-lg border border-indigo-200">
+                        <div class="text-xs text-indigo-700">Нумын урт (l = πRα / 180°)</div>
+                        <div class="font-bold text-indigo-900 text-base">${arcLen.toFixed(2)} см</div>
+                    </div>
+                    <div class="p-2.5 bg-emerald-50 rounded-lg border border-emerald-200">
+                        <div class="text-xs text-emerald-700">Секторын талбай (S = πR²α / 360°)</div>
+                        <div class="font-bold text-emerald-900 text-base">${secArea.toFixed(2)} см²</div>
+                    </div>
+                </div>
+            `;
+        }
+    } else if (currentModule === 'vectors') {
+        const { A, B } = state.vectors;
+        const dx = B.x - A.x;
+        const dy = B.y - A.y;
+        const dist = Math.hypot(dx, dy);
+        const mx = (A.x + B.x) / 2;
+        const my = (A.y + B.y) / 2;
+        const dot = A.x * B.x + A.y * B.y;
+
+        let lineEq = '';
+        if (dx === 0) {
+            lineEq = `x = ${A.x} (босоо шулуун)`;
+        } else {
+            const k = dy / dx;
+            const b = A.y - k * A.x;
+            const bStr = b >= 0 ? `+ ${b.toFixed(2)}` : `- ${Math.abs(b).toFixed(2)}`;
+            lineEq = `y = ${k.toFixed(2)}x ${bStr}`;
+        }
+
+        box.innerHTML = `
+            <div class="grid grid-cols-2 gap-2 text-xs">
+                <div class="p-2.5 bg-rose-50 rounded-lg border border-rose-200">
+                    <strong>A(${A.x}; ${A.y})</strong> ба <strong>B(${B.x}; ${B.y})</strong><br>
+                    Зай: <strong>|AB| = ${dist.toFixed(2)}</strong>
+                </div>
+                <div class="p-2.5 bg-blue-50 rounded-lg border border-blue-200">
+                    Дундаж цэг: <strong>M(${mx}; ${my})</strong><br>
+                    Вектор: <strong>AB⃗ = (${dx}; ${dy})</strong>
+                </div>
+            </div>
+            <div class="p-2.5 bg-slate-50 rounded-lg border border-slate-200 text-xs">
+                AB шулууны тэгшитгэл: <strong class="text-indigo-700">${lineEq}</strong>
+            </div>
+            ${state.vectors.showOriginVector ? `
+                <div class="p-2.5 bg-emerald-50 rounded-lg border border-emerald-200 text-xs text-emerald-900">
+                    OA⃗ · OB⃗ скаляр үржвэр = (${A.x})·(${B.x}) + (${A.y})·(${B.y}) = <strong>${dot}</strong>
+                    ${dot === 0 ? ' (Перпендикуляр!)' : ''}
+                </div>
+            ` : ''}
+        `;
+    }
+}
+
+// ============================================================================
+// CANVAS RENDERING ENGINE
+// ============================================================================
+function draw() {
+    if (!ctx) return;
+    ctx.clearRect(0, 0, width, height);
+
+    if (currentModule === 'angles') drawAngles();
+    else if (currentModule === 'triangles') drawTriangles();
+    else if (currentModule === 'similarity') drawSimilarity();
+    else if (currentModule === 'polygons') drawPolygons();
+    else if (currentModule === 'circles') drawCircles();
+    else if (currentModule === 'vectors') drawVectors();
+}
+
+function drawPoint(x, y, color, label, labelOffset = { x: 0, y: -14 }) {
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(x, y, 8, 0, Math.PI * 2);
+    ctx.fillStyle = color;
+    ctx.fill();
+    ctx.lineWidth = 2.5;
+    ctx.strokeStyle = '#ffffff';
+    ctx.stroke();
+
+    if (label) {
+        ctx.font = 'bold 14px Inter, sans-serif';
+        ctx.fillStyle = '#0f172a';
+        ctx.textAlign = 'center';
+        ctx.fillText(label, x + labelOffset.x, y + labelOffset.y);
+    }
+    ctx.restore();
+}
+
+// 1. ANGLES CANVAS
+function drawAngles() {
+    const cx = width / 2, cy = height / 2;
+    if (state.angles.mode === 'basic') {
+        const oy = cy + 60;
+        const len = Math.min(width * 0.38, 180);
+        const rad = -state.angles.angleDeg * Math.PI / 180;
+
+        // Supplementary dashed extension
+        ctx.save();
+        ctx.setLineDash([6, 6]);
+        ctx.strokeStyle = '#94a3b8';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(cx - len, oy);
+        ctx.lineTo(cx, oy);
+        ctx.stroke();
+        ctx.restore();
+
+        // Base ray
+        ctx.strokeStyle = '#1e293b';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(cx, oy);
+        ctx.lineTo(cx + len, oy);
+        ctx.stroke();
+
+        // Moving ray
+        const hx = cx + len * Math.cos(rad);
+        const hy = oy + len * Math.sin(rad);
+        ctx.strokeStyle = '#4f46e5';
+        ctx.lineWidth = 3.5;
+        ctx.beginPath();
+        ctx.moveTo(cx, oy);
+        ctx.lineTo(hx, hy);
+        ctx.stroke();
+
+        // Arc for main angle
+        ctx.beginPath();
+        ctx.moveTo(cx, oy);
+        ctx.arc(cx, oy, 48, rad, 0);
+        ctx.closePath();
+        ctx.fillStyle = 'rgba(244, 63, 94, 0.18)';
+        ctx.fill();
+        ctx.strokeStyle = '#e11d48';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        // Arc for supplementary angle
+        if (state.angles.angleDeg < 180) {
+            ctx.beginPath();
+            ctx.moveTo(cx, oy);
+            ctx.arc(cx, oy, 36, Math.PI, rad);
+            ctx.closePath();
+            ctx.fillStyle = 'rgba(59, 130, 246, 0.15)';
+            ctx.fill();
+        }
+
+        // Labels
+        ctx.font = 'bold 14px Inter';
+        ctx.fillStyle = '#e11d48';
+        ctx.fillText(`α = ${state.angles.angleDeg}°`, cx + 65 * Math.cos(rad / 2), oy + 65 * Math.sin(rad / 2));
+
+        drawPoint(cx, oy, '#1e293b', 'O', { x: 0, y: 22 });
+        drawPoint(hx, hy, '#4f46e5', 'A', { x: 0, y: -14 });
+    } else {
+        // Parallel lines
+        const gap = 75;
+        const y1 = cy - gap, y2 = cy + gap;
+        const lineHalf = Math.min(width * 0.42, 230);
+
+        ctx.strokeStyle = '#334155';
+        ctx.lineWidth = 3;
+        [y1, y2].forEach((y, idx) => {
+            ctx.beginPath();
+            ctx.moveTo(cx - lineHalf, y);
+            ctx.lineTo(cx + lineHalf, y);
+            ctx.stroke();
+            ctx.font = 'bold 14px Inter';
+            ctx.fillStyle = '#334155';
+            ctx.fillText(idx === 0 ? 'a' : 'b', cx - lineHalf - 16, y + 5);
+        });
+
+        // Transversal line
+        const rad = -state.angles.transversalAngle * Math.PI / 180;
+        const tLen = 175;
+        const x1 = cx + tLen * Math.cos(rad), ty1 = cy + tLen * Math.sin(rad);
+        const x2 = cx - tLen * Math.cos(rad), ty2 = cy - tLen * Math.sin(rad);
+
+        ctx.strokeStyle = '#4f46e5';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(x1, ty1);
+        ctx.lineTo(x2, ty2);
+        ctx.stroke();
+
+        // Intersection points
+        const cot = 1 / Math.tan(-rad);
+        const ix1 = cx + gap * cot;
+        const ix2 = cx - gap * cot;
+
+        // Angle arcs at top intersection
+        ctx.fillStyle = 'rgba(244, 63, 94, 0.22)';
+        ctx.beginPath();
+        ctx.moveTo(ix1, y1);
+        ctx.arc(ix1, y1, 28, rad, 0);
+        ctx.fill();
+
+        ctx.beginPath();
+        ctx.moveTo(ix1, y1);
+        ctx.arc(ix1, y1, 28, Math.PI + rad, Math.PI);
+        ctx.fill();
+
+        // Bottom intersection corresponding & alternate interior
+        ctx.beginPath();
+        ctx.moveTo(ix2, y2);
+        ctx.arc(ix2, y2, 28, rad, 0);
+        ctx.fill();
+
+        ctx.fillStyle = 'rgba(59, 130, 246, 0.2)';
+        ctx.beginPath();
+        ctx.moveTo(ix2, y2);
+        ctx.arc(ix2, y2, 28, Math.PI, Math.PI + rad);
+        ctx.fill();
+
+        // Handle
+        const hx = cx + 130 * Math.cos(rad);
+        const hy = cy + 130 * Math.sin(rad);
+        drawPoint(hx, hy, '#4f46e5', 'c', { x: 14, y: -8 });
+    }
+}
+
+// 2. TRIANGLES CANVAS
+function drawTriangles() {
+    const [A, B, C] = state.triangles.pts;
+
+    // Circumcircle
+    if (state.triangles.showCircumcircle) {
+        const cc = getCircumcenter(A, B, C);
+        if (cc) {
+            const R = Math.hypot(A.x - cc.x, A.y - cc.y);
+            ctx.save();
+            ctx.strokeStyle = '#0284c7';
+            ctx.lineWidth = 2;
+            ctx.setLineDash([5, 5]);
+            ctx.beginPath();
+            ctx.arc(cc.x, cc.y, R, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.restore();
+            drawPoint(cc.x, cc.y, '#0284c7', 'O', { x: 0, y: -10 });
+        }
+    }
+
+    // Incircle
+    if (state.triangles.showIncircle) {
+        const ic = getIncircle(A, B, C);
+        if (ic) {
+            ctx.save();
+            ctx.strokeStyle = '#4f46e5';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.arc(ic.x, ic.y, ic.r, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.restore();
+            drawPoint(ic.x, ic.y, '#4f46e5', 'I', { x: 0, y: -10 });
+        }
+    }
+
+    // Triangle Fill & Stroke
+    ctx.beginPath();
+    ctx.moveTo(A.x, A.y);
+    ctx.lineTo(B.x, B.y);
+    ctx.lineTo(C.x, C.y);
+    ctx.closePath();
+    ctx.fillStyle = 'rgba(99, 102, 241, 0.08)';
+    ctx.fill();
+    ctx.strokeStyle = '#1e293b';
+    ctx.lineWidth = 3;
+    ctx.stroke();
+
+    // Medians
+    if (state.triangles.showMedians) {
+        const mBC = { x: (B.x + C.x) / 2, y: (B.y + C.y) / 2 };
+        const mAC = { x: (A.x + C.x) / 2, y: (A.y + C.y) / 2 };
+        const mAB = { x: (A.x + B.x) / 2, y: (A.y + B.y) / 2 };
+        drawSeg(A, mBC, '#059669', [4, 4]);
+        drawSeg(B, mAC, '#059669', [4, 4]);
+        drawSeg(C, mAB, '#059669', [4, 4]);
+        const G = { x: (A.x + B.x + C.x) / 3, y: (A.y + B.y + C.y) / 3 };
+        drawPoint(G.x, G.y, '#059669', 'G', { x: 0, y: -10 });
+    }
+
+    // Altitudes
+    if (state.triangles.showAltitudes) {
+        const hA = projectPointOnLine(A, B, C);
+        const hB = projectPointOnLine(B, A, C);
+        const hC = projectPointOnLine(C, A, B);
+        drawSeg(A, hA, '#e11d48', [3, 3]);
+        drawSeg(B, hB, '#e11d48', [3, 3]);
+        drawSeg(C, hC, '#e11d48', [3, 3]);
+    }
+
+    // Angle Bisectors
+    if (state.triangles.showBisectors) {
+        const a = Math.hypot(B.x - C.x, B.y - C.y);
+        const b = Math.hypot(A.x - C.x, A.y - C.y);
+        const c = Math.hypot(A.x - B.x, A.y - B.y);
+        const dA = { x: (b * B.x + c * C.x) / (b + c), y: (b * B.y + c * C.y) / (b + c) };
+        const dB = { x: (a * A.x + c * C.x) / (a + c), y: (a * A.y + c * C.y) / (a + c) };
+        const dC = { x: (a * A.x + b * B.x) / (a + b), y: (a * A.y + b * B.y) / (a + b) };
+        drawSeg(A, dA, '#d97706');
+        drawSeg(B, dB, '#d97706');
+        drawSeg(C, dC, '#d97706');
+    }
+
+    // Midsegment
+    if (state.triangles.showMidsegment) {
+        const mAB = { x: (A.x + B.x) / 2, y: (A.y + B.y) / 2 };
+        const mAC = { x: (A.x + C.x) / 2, y: (A.y + C.y) / 2 };
+        drawSeg(mAB, mAC, '#9333ea');
+        drawPoint(mAB.x, mAB.y, '#9333ea', 'M', { x: -12, y: 0 });
+        drawPoint(mAC.x, mAC.y, '#9333ea', 'N', { x: 12, y: 0 });
+    }
+
+    // Vertices
+    drawPoint(A.x, A.y, A.color, 'A', { x: 0, y: -14 });
+    drawPoint(B.x, B.y, B.color, 'B', { x: -14, y: 16 });
+    drawPoint(C.x, C.y, C.color, 'C', { x: 14, y: 16 });
+}
+
+function drawSeg(p1, p2, color, dash = []) {
+    ctx.save();
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 2;
+    ctx.setLineDash(dash);
+    ctx.beginPath();
+    ctx.moveTo(p1.x, p1.y);
+    ctx.lineTo(p2.x, p2.y);
+    ctx.stroke();
+    ctx.restore();
+}
+
+function projectPointOnLine(P, A, B) {
+    const dx = B.x - A.x, dy = B.y - A.y;
+    const len2 = dx * dx + dy * dy;
+    if (len2 === 0) return A;
+    const t = ((P.x - A.x) * dx + (P.y - A.y) * dy) / len2;
+    return { x: A.x + t * dx, y: A.y + t * dy };
+}
+
+function getCircumcenter(A, B, C) {
+    const D = 2 * (A.x * (B.y - C.y) + B.x * (C.y - A.y) + C.x * (A.y - B.y));
+    if (Math.abs(D) < 1e-5) return null;
+    const ux = ((A.x*A.x + A.y*A.y)*(B.y - C.y) + (B.x*B.x + B.y*B.y)*(C.y - A.y) + (C.x*C.x + C.y*C.y)*(A.y - B.y)) / D;
+    const uy = ((A.x*A.x + A.y*A.y)*(C.x - B.x) + (B.x*B.x + B.y*B.y)*(A.x - C.x) + (C.x*C.x + C.y*C.y)*(B.x - A.x)) / D;
+    return { x: ux, y: uy };
+}
+
+function getIncircle(A, B, C) {
+    const a = Math.hypot(B.x - C.x, B.y - C.y);
+    const b = Math.hypot(A.x - C.x, A.y - C.y);
+    const c = Math.hypot(A.x - B.x, A.y - B.y);
+    const P = a + b + c;
+    if (P === 0) return null;
+    const ix = (a * A.x + b * B.x + c * C.x) / P;
+    const iy = (a * A.y + b * B.y + c * C.y) / P;
+    const s = P / 2;
+    const area = Math.sqrt(Math.max(0, s * (s - a) * (s - b) * (s - c)));
+    return { x: ix, y: iy, r: area / s };
+}
+
+// 3. SIMILARITY CANVAS
+function drawSimilarity() {
+    const k = state.similarity.k;
+    const baseY = height * 0.78;
+    const x1 = width * 0.12;
+    const w1 = 90, h1 = 85;
+
+    // Triangle 1
+    ctx.beginPath();
+    ctx.moveTo(x1, baseY);
+    ctx.lineTo(x1 + w1, baseY);
+    ctx.lineTo(x1 + w1 * 0.35, baseY - h1);
+    ctx.closePath();
+    ctx.fillStyle = 'rgba(59, 130, 246, 0.15)';
+    ctx.fill();
+    ctx.strokeStyle = '#2563eb';
+    ctx.lineWidth = 2.5;
+    ctx.stroke();
+
+    ctx.font = 'bold 13px Inter';
+    ctx.fillStyle = '#1e3a8a';
+    ctx.fillText('△ABC (k = 1)', x1 + w1 / 2 - 30, baseY + 24);
+
+    // Triangle 2 (scaled by k)
+    const x2 = width * 0.44;
+    const w2 = w1 * k, h2 = h1 * k;
+    ctx.beginPath();
+    ctx.moveTo(x2, baseY);
+    ctx.lineTo(x2 + w2, baseY);
+    ctx.lineTo(x2 + w2 * 0.35, baseY - h2);
+    ctx.closePath();
+    ctx.fillStyle = 'rgba(79, 70, 229, 0.18)';
+    ctx.fill();
+    ctx.strokeStyle = '#4f46e5';
+    ctx.lineWidth = 3;
+    ctx.stroke();
+
+    ctx.fillStyle = '#312e81';
+    ctx.fillText(`△A₁B₁C₁ (k = ${k.toFixed(1)})`, x2 + w2 / 2 - 45, baseY + 24);
+}
+
+// 4. POLYGONS CANVAS
+function drawPolygons() {
+    const s = state.polygons;
+    const cx = width / 2, cy = height / 2;
+
+    ctx.save();
+    ctx.fillStyle = 'rgba(79, 70, 229, 0.14)';
+    ctx.strokeStyle = '#4f46e5';
+    ctx.lineWidth = 3;
+
+    if (s.shape === 'parallelogram') {
+        const rad = s.angle * Math.PI / 180;
+        const dx = s.b * Math.cos(rad);
+        const dy = s.b * Math.sin(rad);
+        const x0 = cx - (s.a + dx) / 2;
+        const y0 = cy + dy / 2;
+
+        ctx.beginPath();
+        ctx.moveTo(x0, y0);
+        ctx.lineTo(x0 + s.a, y0);
+        ctx.lineTo(x0 + s.a + dx, y0 - dy);
+        ctx.lineTo(x0 + dx, y0 - dy);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        // Height dashed
+        ctx.setLineDash([5, 5]);
+        ctx.strokeStyle = '#e11d48';
+        ctx.beginPath();
+        ctx.moveTo(x0 + dx, y0 - dy);
+        ctx.lineTo(x0 + dx, y0);
+        ctx.stroke();
+    } else if (s.shape === 'rectangle') {
+        const x0 = cx - s.a / 2, y0 = cy - s.b / 2;
+        ctx.beginPath();
+        ctx.rect(x0, y0, s.a, s.b);
+        ctx.fill();
+        ctx.stroke();
+
+        // Diagonal
+        ctx.setLineDash([5, 5]);
+        ctx.strokeStyle = '#059669';
+        ctx.beginPath();
+        ctx.moveTo(x0, y0 + s.b);
+        ctx.lineTo(x0 + s.a, y0);
+        ctx.stroke();
+    } else if (s.shape === 'rhombus') {
+        ctx.beginPath();
+        ctx.moveTo(cx, cy - s.d2 / 2);
+        ctx.lineTo(cx + s.d1 / 2, cy);
+        ctx.lineTo(cx, cy + s.d2 / 2);
+        ctx.lineTo(cx - s.d1 / 2, cy);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        // Diagonals
+        ctx.setLineDash([5, 5]);
+        ctx.strokeStyle = '#e11d48';
+        ctx.beginPath();
+        ctx.moveTo(cx - s.d1 / 2, cy);
+        ctx.lineTo(cx + s.d1 / 2, cy);
+        ctx.moveTo(cx, cy - s.d2 / 2);
+        ctx.lineTo(cx, cy + s.d2 / 2);
+        ctx.stroke();
+    } else if (s.shape === 'square') {
+        const x0 = cx - s.a / 2, y0 = cy - s.a / 2;
+        ctx.beginPath();
+        ctx.rect(x0, y0, s.a, s.a);
+        ctx.fill();
+        ctx.stroke();
+    } else if (s.shape === 'trapezoid') {
+        const yBot = cy + s.h / 2, yTop = cy - s.h / 2;
+        ctx.beginPath();
+        ctx.moveTo(cx - s.a / 2, yBot);
+        ctx.lineTo(cx + s.a / 2, yBot);
+        ctx.lineTo(cx + s.b / 2, yTop);
+        ctx.lineTo(cx - s.b / 2, yTop);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        // Midsegment
+        const m = (s.a + s.b) / 2;
+        ctx.setLineDash([6, 4]);
+        ctx.strokeStyle = '#059669';
+        ctx.beginPath();
+        ctx.moveTo(cx - m / 2, cy);
+        ctx.lineTo(cx + m / 2, cy);
+        ctx.stroke();
+    } else if (s.shape === 'ngon') {
+        const R = Math.min(width, height) * 0.34;
+        ctx.beginPath();
+        for (let i = 0; i < s.n; i++) {
+            const ang = -Math.PI / 2 + (i * 2 * Math.PI) / s.n;
+            const px = cx + R * Math.cos(ang);
+            const py = cy + R * Math.sin(ang);
+            if (i === 0) ctx.moveTo(px, py);
+            else ctx.lineTo(px, py);
+        }
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+    }
+    ctx.restore();
+}
+
+// 5. CIRCLES CANVAS
+function drawCircles() {
+    const cx = width / 2, cy = height / 2;
+    const R = Math.min(width, height) * 0.34;
+
+    // Base Circle
+    ctx.beginPath();
+    ctx.arc(cx, cy, R, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(99, 102, 241, 0.04)';
+    ctx.fill();
+    ctx.strokeStyle = '#334155';
+    ctx.lineWidth = 2.5;
+    ctx.stroke();
+    drawPoint(cx, cy, '#334155', 'O', { x: 0, y: 20 });
+
+    if (state.circles.mode === 'inscribed') {
+        const radA = state.circles.angleA * Math.PI / 180;
+        const radB = state.circles.angleB * Math.PI / 180;
+        const radC = state.circles.angleC * Math.PI / 180;
+        const pA = { x: cx + R * Math.cos(radA), y: cy + R * Math.sin(radA) };
+        const pB = { x: cx + R * Math.cos(radB), y: cy + R * Math.sin(radB) };
+        const pC = { x: cx + R * Math.cos(radC), y: cy + R * Math.sin(radC) };
+
+        // Central angle lines
+        drawSeg({ x: cx, y: cy }, pA, '#e11d48', [4, 4]);
+        drawSeg({ x: cx, y: cy }, pB, '#e11d48', [4, 4]);
+
+        // Inscribed angle lines
+        drawSeg(pC, pA, '#4f46e5');
+        drawSeg(pC, pB, '#4f46e5');
+
+        drawPoint(pA.x, pA.y, '#e11d48', 'A', { x: -14, y: 12 });
+        drawPoint(pB.x, pB.y, '#e11d48', 'B', { x: 14, y: 12 });
+        drawPoint(pC.x, pC.y, '#4f46e5', 'C', { x: 0, y: -14 });
+    } else if (state.circles.mode === 'chords') {
+        const pts = state.circles.chordAngles.map(deg => ({
+            x: cx + R * Math.cos(deg * Math.PI / 180),
+            y: cy + R * Math.sin(deg * Math.PI / 180)
+        }));
+        drawSeg(pts[0], pts[1], '#e11d48');
+        drawSeg(pts[2], pts[3], '#2563eb');
+        const labels = ['A', 'B', 'C', 'D'];
+        pts.forEach((p, i) => drawPoint(p.x, p.y, i < 2 ? '#e11d48' : '#2563eb', labels[i]));
+    } else if (state.circles.mode === 'tangent') {
+        const pT = { x: cx, y: cy - R };
+        const pOut = { x: cx + R * 1.4, y: cy - R };
+        drawSeg({ x: cx, y: cy }, pT, '#e11d48', [4, 4]);
+        drawSeg({ x: cx - R * 1.3, y: cy - R }, pOut, '#4f46e5');
+        // Right angle square
+        ctx.strokeStyle = '#e11d48';
+        ctx.strokeRect(cx, cy - R, 12, 12);
+        drawPoint(pT.x, pT.y, '#4f46e5', 'T (90°)', { x: 0, y: -14 });
+    } else if (state.circles.mode === 'sector') {
+        const rad = -state.circles.sectorAngle * Math.PI / 180;
+        ctx.beginPath();
+        ctx.moveTo(cx, cy);
+        ctx.arc(cx, cy, R, rad, 0);
+        ctx.closePath();
+        ctx.fillStyle = 'rgba(16, 185, 129, 0.25)';
+        ctx.fill();
+        ctx.strokeStyle = '#059669';
+        ctx.lineWidth = 3;
+        ctx.stroke();
+    }
+}
+
+// 6. VECTORS & COORDINATE PLANE CANVAS
+function drawVectors() {
+    const scale = Math.min(width, height) / 14;
+    const ox = width / 2, oy = height / 2;
+
+    // Grid lines
+    ctx.strokeStyle = '#e2e8f0';
+    ctx.lineWidth = 1;
+    for (let x = -7; x <= 7; x++) {
+        ctx.beginPath();
+        ctx.moveTo(ox + x * scale, 0);
+        ctx.lineTo(ox + x * scale, height);
+        ctx.stroke();
+    }
+    for (let y = -6; y <= 6; y++) {
+        ctx.beginPath();
+        ctx.moveTo(0, oy + y * scale);
+        ctx.lineTo(width, oy + y * scale);
+        ctx.stroke();
+    }
+
+    // Axes
+    ctx.strokeStyle = '#475569';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(0, oy); ctx.lineTo(width, oy);
+    ctx.moveTo(ox, 0); ctx.lineTo(ox, height);
+    ctx.stroke();
+
+    const { A, B } = state.vectors;
+    const pA = { x: ox + A.x * scale, y: oy - A.y * scale };
+    const pB = { x: ox + B.x * scale, y: oy - B.y * scale };
+
+    // Origin vectors OA, OB
+    if (state.vectors.showOriginVector) {
+        drawArrow(ox, oy, pA.x, pA.y, 'rgba(239, 68, 68, 0.5)');
+        drawArrow(ox, oy, pB.x, pB.y, 'rgba(59, 130, 246, 0.5)');
+    }
+
+    // Vector AB
+    drawArrow(pA.x, pA.y, pB.x, pB.y, '#4f46e5');
+
+    // Midpoint
+    const pM = { x: (pA.x + pB.x) / 2, y: (pA.y + pB.y) / 2 };
+    drawPoint(pM.x, pM.y, '#10b981', 'M', { x: 0, y: -12 });
+
+    drawPoint(pA.x, pA.y, A.color, `A(${A.x};${A.y})`, { x: 0, y: -14 });
+    drawPoint(pB.x, pB.y, B.color, `B(${B.x};${B.y})`, { x: 0, y: -14 });
+}
+
+function drawArrow(x1, y1, x2, y2, color) {
+    const headlen = 12;
+    const angle = Math.atan2(y2 - y1, x2 - x1);
+    ctx.save();
+    ctx.strokeStyle = color;
+    ctx.fillStyle = color;
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(x1, y1);
+    ctx.lineTo(x2, y2);
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.moveTo(x2, y2);
+    ctx.lineTo(x2 - headlen * Math.cos(angle - Math.PI / 6), y2 - headlen * Math.sin(angle - Math.PI / 6));
+    ctx.lineTo(x2 - headlen * Math.cos(angle + Math.PI / 6), y2 - headlen * Math.sin(angle + Math.PI / 6));
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+}
+
+function lineIntersection(p1, p2, p3, p4) {
+    const denom = (p1.x - p2.x) * (p3.y - p4.y) - (p1.y - p2.y) * (p3.x - p4.x);
+    if (Math.abs(denom) < 1e-6) return null;
+    const t = ((p1.x - p3.x) * (p3.y - p4.y) - (p1.y - p3.y) * (p3.x - p4.x)) / denom;
+    return { x: p1.x + t * (p2.x - p1.x), y: p1.y + t * (p2.y - p1.y) };
+}
+
+// ============================================================================
+// 7. INTERACTIVE QUIZ MODULE
+// ============================================================================
+function renderQuizModule(container) {
+    const qState = state.quiz;
+    const answeredCount = qState.answers.filter(a => a !== null).length;
+
+    if (qState.submitted) {
+        let score = 0;
+        QUIZ_DATA.forEach((item, idx) => {
+            if (qState.answers[idx] === item.correct) score++;
+        });
+
+        container.innerHTML = `
+            <div class="max-w-3xl mx-auto bg-white rounded-2xl shadow-sm border border-slate-200 p-6 sm:p-8 space-y-6">
+                <div class="text-center space-y-2 pb-6 border-b border-slate-200">
+                    <span class="inline-block px-3 py-1 bg-indigo-100 text-indigo-700 rounded-full text-xs font-bold">ТЕСТИЙН ДҮН</span>
+                    <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900">Таны оноо: ${score} / ${QUIZ_DATA.length}</h2>
+                    <p class="text-slate-600 text-sm">
+                        ${score >= 8 ? 'Гайхалтай! Та хавтгайн геометрийн мэдлэгээ маш сайн эзэмшсэн байна.' :
+                          score >= 5 ? 'Сайн байна! Алдсан бодлогуудынхаа тайлбарыг доороос хараарай.' :
+                          'Дахин хичээллээд тестээ дахин өгөөд үзээрэй!'}
+                    </p>
+                    <div class="pt-3">
+                        <button onclick="resetQuiz()" class="px-5 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold rounded-xl text-sm shadow transition">
+                            Тестийг дахин өгөх
+                        </button>
+                    </div>
+                </div>
+
+                <div class="space-y-4">
+                    ${QUIZ_DATA.map((item, idx) => {
+                        const userAns = qState.answers[idx];
+                        const isCorrect = userAns === item.correct;
+                        return `
+                            <div class="p-4 rounded-xl border ${isCorrect ? 'bg-emerald-50/50 border-emerald-200' : 'bg-rose-50/50 border-rose-200'}">
+                                <div class="flex items-center justify-between text-xs font-semibold mb-1">
+                                    <span class="text-slate-500">${idx + 1}. ${item.topic}</span>
+                                    <span class="${isCorrect ? 'text-emerald-700' : 'text-rose-700'}">
+                                        ${isCorrect ? '✓ Зөв' : '✗ Буруу'}
+                                    </span>
+                                </div>
+                                <p class="font-semibold text-slate-800 text-sm mb-2">${item.q}</p>
+                                <div class="text-xs space-y-1">
+                                    <p>Таны хариулт: <strong>${userAns !== null ? item.options[userAns] : 'Хариулаагүй'}</strong></p>
+                                    <p class="text-emerald-800">Зөв хариулт: <strong>${item.options[item.correct]}</strong></p>
+                                    <p class="text-slate-600 mt-1.5 pt-1.5 border-t border-slate-200/80"><strong>Тайлбар:</strong> ${item.explanation}</p>
+                                </div>
+                            </div>
+                        `;
+                    }).join('')}
+                </div>
+            </div>
+        `;
+        return;
+    }
+
+    const q = QUIZ_DATA[qState.currentIdx];
+    const selected = qState.answers[qState.currentIdx];
+
+    container.innerHTML = `
+        <div class="max-w-3xl mx-auto bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+            <div class="px-6 py-4 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
+                <div>
+                    <span class="text-xs font-bold text-indigo-600 uppercase tracking-wider">${q.topic}</span>
+                    <h2 class="text-base sm:text-lg font-bold text-slate-800">Асуулт ${qState.currentIdx + 1} / ${QUIZ_DATA.length}</h2>
+                </div>
+                <span class="text-xs font-medium bg-white px-3 py-1.5 rounded-lg border border-slate-200 text-slate-600">
+                    Хариулсан: ${answeredCount}/${QUIZ_DATA.length}
+                </span>
+            </div>
+
+            <div class="p-6 sm:p-8 space-y-6">
+                <p class="text-base sm:text-lg font-semibold text-slate-900 leading-relaxed">${q.q}</p>
+
+                <div class="space-y-3">
+                    ${q.options.map((opt, idx) => {
+                        const isSel = selected === idx;
+                        return `
+                            <button onclick="selectQuizOption(${idx})"
+                                class="w-full text-left p-4 rounded-xl border-2 transition flex items-center gap-3 ${
+                                    isSel 
+                                    ? 'border-indigo-600 bg-indigo-50 text-indigo-900 font-semibold' 
+                                    : 'border-slate-200 hover:border-indigo-300 hover:bg-slate-50 text-slate-700'
+                                }">
+                                <span class="w-7 h-7 rounded-lg flex items-center justify-center text-xs font-bold ${
+                                    isSel ? 'bg-indigo-600 text-white' : 'bg-slate-200 text-slate-700'
+                                }">
+                                    ${['A', 'B', 'C', 'D'][idx]}
+                                </span>
+                                <span>${opt}</span>
+                            </button>
+                        `;
+                    }).join('')}
+                </div>
+
+                <!-- Navigation Buttons -->
+                <div class="flex items-center justify-between pt-4 border-t border-slate-100">
+                    <button onclick="prevQuizQuestion()" ${qState.currentIdx === 0 ? 'disabled' : ''}
+                        class="px-4 py-2 rounded-xl text-sm font-medium border border-slate-300 text-slate-700 disabled:opacity-40 hover:bg-slate-50">
+                        ← Өмнөх
+                    </button>
+
+                    <div class="flex gap-1.5">
+                        ${QUIZ_DATA.map((_, i) => `
+                            <button onclick="state.quiz.currentIdx=${i}; renderQuizModule(document.getElementById('app-content'));"
+                                class="w-2.5 h-2.5 rounded-full ${
+                                    i === qState.currentIdx ? 'bg-indigo-600 scale-125' :
+                                    qState.answers[i] !== null ? 'bg-indigo-300' : 'bg-slate-200'
+                                }"></button>
+                        `).join('')}
+                    </div>
+
+                    ${qState.currentIdx < QUIZ_DATA.length - 1 ? `
+                        <button onclick="nextQuizQuestion()"
+                            class="px-5 py-2 rounded-xl text-sm font-semibold bg-indigo-600 hover:bg-indigo-700 text-white shadow-sm">
+                            Дараах →
+                        </button>
+                    ` : `
+                        <button onclick="submitQuiz()"
+                            class="px-5 py-2 rounded-xl text-sm font-semibold bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm">
+                            Тестийг дуусгах ✓
+                        </button>
+                    `}
+                </div>
+            </div>
+        </div>
+    `;
+}
+
+function selectQuizOption(optIdx) {
+    state.quiz.answers[state.quiz.currentIdx] = optIdx;
+    renderQuizModule(document.getElementById('app-content'));
+}
+
+function prevQuizQuestion() {
+    if (state.quiz.currentIdx > 0) {
+        state.quiz.currentIdx--;
+        renderQuizModule(document.getElementById('app-content'));
+    }
+}
+
+function nextQuizQuestion() {
+    if (state.quiz.currentIdx < QUIZ_DATA.length - 1) {
+        state.quiz.currentIdx++;
+        renderQuizModule(document.getElementById('app-content'));
+    }
+}
+
+function submitQuiz() {
+    state.quiz.submitted = true;
+    renderQuizModule(document.getElementById('app-content'));
+}
+
+function resetQuiz() {
+    state.quiz = {
+        currentIdx: 0,
+        answers: Array(10).fill(null),
+        submitted: false
+    };
+    renderQuizModule(document.getElementById('app-content'));
+}
+
+window.onload = init;
+</script>
+</body>
+</html>
